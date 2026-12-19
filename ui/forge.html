@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>skill-forge-ai — Starlake Meta-Skill Studio</title>
+  <style>
+    :root {
+      --bg: #09090b; --panel: #11131a; --panel2: #171a24; --border: #252a3a;
+      --gold: #f59e0b; --cyan: #06b6d4; --green: #22c55e; --red: #ef4444;
+      --text: #f4f4f5; --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); background: #0d0f16; }
+    main { display: grid; grid-template-columns: 310px 1fr 290px; gap: 14px; padding: 14px; flex: 1; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .scorecard { border: 1.5px solid var(--gold); box-shadow: 0 0 28px rgba(245,158,11,.22); }
+    input, textarea, button { border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 10px; font-size: 0.88rem; width: 100%; }
+    button { background: linear-gradient(135deg, var(--gold), #d97706); border: none; color: #09090b; font-weight: 800; cursor: pointer; }
+    .score-num { font-size: 2.3rem; font-weight: 900; color: var(--gold); text-align: center; }
+    .pass { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--border); font-size: 0.84rem; }
+    .ok { color: var(--green); font-weight: 800; }
+    .bad { color: var(--red); font-weight: 800; }
+    .chip { padding: 8px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--border); font-size: 0.8rem; cursor: pointer; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>⚒ skill-forge-ai · مصنع المهارات من Starlake</strong>
+    <span style="font-size:0.78rem;color:var(--muted);">5-Pass Audit · Backup Snapshots · Nano Banana Prompts</span>
+  </header>
+  <main>
+    <section class="card">
+      <h3>إنشاء مهارة جديدة</h3>
+      <form id="forgeForm" style="display:flex;flex-direction:column;gap:9px;">
+        <input id="sName" placeholder="اسم المهارة (مثال: my-pro-skill)" required />
+        <textarea id="sDesc" rows="3" placeholder="وصف المهارة ومهامها..."></textarea>
+        <input id="sAuthor" value="Starlake" placeholder="اسم الحقوق" />
+        <button type="submit">بناء + فحص 5 مرات + نسخة احتياطية</button>
+      </form>
+      <h3 style="margin-top:10px;">المهارات المنشأة</h3>
+      <div id="skillsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </section>
+
+    <section class="card scorecard">
+      <h3 style="text-align:center;">بطاقة الفحص الخماسي (5-Pass Audit)</h3>
+      <div class="score-num" id="scoreVal">— / 100</div>
+      <div id="verdict" style="text-align:center;color:var(--muted);font-size:0.86rem;">اختر مهارة أو أنشئ واحدة جديدة</div>
+      <div id="passesBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <aside class="card">
+      <h3>النسخ الاحتياطية (Snapshots)</h3>
+      <div id="backupsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      <p style="font-size:0.76rem;color:var(--muted);margin-top:auto;">يُنشأ ملف <code>VISUAL_PROMPTS.md</code> تلقائياً مع كل مهارة بأفضل برومبتات Nano Banana لتوليد البانر والمعمارية والمعاينة.</p>
+    </aside>
+  </main>
+  <script>
+    async function api(u, o) { const r = await fetch(u, o); return r.json(); }
+    function renderAudit(a) {
+      document.getElementById('scoreVal').textContent = `${a.score} / 100`;
+      document.getElementById('verdict').textContent = `${a.skill} — ${a.verdict}`;
+      document.getElementById('passesBox').innerHTML = (a.passes || []).map(p =>
+        `<div class="pass"><span>${p.pass}. ${p.name}<br><small style="color:#9ca3af">${p.detail}</small></span><span class="${p.ok?'ok':'bad'}">${p.ok?'PASS':'FIX'}</span></div>`
+      ).join('');
+    }
+    async function loadState() {
+      const s = await api('/api/state');
+      document.getElementById('skillsList').innerHTML = (s.skills || []).map(n =>
+        `<div class="chip" onclick="auditOne('${n}')"><span>${n}</span><span>فحص</span></div>`
+      ).join('') || '<small style="color:#9ca3af">لا توجد مهارات بعد</small>';
+      document.getElementById('backupsList').innerHTML = (s.backups || []).slice(0, 12).map(b =>
+        `<div class="chip"><span>${b.file}</span><span>${b.size_kb} KB</span></div>`
+      ).join('') || '<small style="color:#9ca3af">لا توجد نسخ بعد</small>';
+    }
+    async function auditOne(name) {
+      const a = await api('/api/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name})});
+      renderAudit(a);
+    }
+    document.getElementById('forgeForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await api('/api/create', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          name: document.getElementById('sName').value.trim(),
+          description: document.getElementById('sDesc').value.trim(),
+          author: document.getElementById('sAuthor').value.trim() || 'Starlake'
+        })
+      });
+      if (res.error) return alert(res.error);
+      renderAudit(res.audit);
+      e.target.reset();
+      document.getElementById('sAuthor').value = 'Starlake';
+      loadState();
+    };
+    loadState();
+  </script>
+</body>
+</html>

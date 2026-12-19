@@ -1,0 +1,9 @@
+---
+description: Starlake skill-forge-ai rules for Cursor — scaffold, 5-pass audit, backup & compare AI agent skills.
+globs: "**/*"
+alwaysApply: false
+---
+
+# skill-forge-ai (by Starlake)
+- Scaffold skills via `python3 scripts/skill_forge.py create <name>`.
+- Always run `python3 scripts/skill_forge.py audit <path>` before shipping.

@@ -1,0 +1,2 @@
+# skill-forge-ai (by Starlake) runs on 100% pure Python 3 standard library!
+# Zero mandatory dependencies required.
